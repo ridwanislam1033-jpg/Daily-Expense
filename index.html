@@ -32,6 +32,7 @@ input,select{font:inherit;color:inherit;background:var(--card);border:1px solid 
 .nav button{flex:1;background:none;color:var(--mute);border-radius:0;padding:15px 4px}.nav button.on{color:var(--brand);box-shadow:inset 0 3px 0 var(--brand)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;z-index:30}.modal>div{background:var(--card);width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:16px;max-height:92vh;overflow:auto}
 .login{max-width:380px;margin:40px auto;padding:16px;text-align:center}.login img{width:110px;border-radius:24px}.msg{color:var(--mute);font-size:.9rem;margin:6px 0}.err{color:var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}.chip{padding:6px 12px;font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500}.chip.on{background:var(--brand);color:#fff;border-color:var(--brand)}@media (prefers-color-scheme:dark){.chip.on{color:#0e1a14}}
 </style>
 </head>
 <body>
@@ -49,7 +50,7 @@ const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 const MN=["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"],WD=["রবি","সোম","মঙ্গল","বুধ","বৃহ","শুক্র","শনি"];
 const pad=n=>String(n).padStart(2,"0"),ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
 const CATS=["বাজার","মুদি","মাছ-মাংস","সবজি","বাসা ভাড়া","বিদ্যুৎ-গ্যাস-পানি","যাতায়াত","চিকিৎসা","শিক্ষা","মোবাইল-ইন্টারনেট","পোশাক","অন্যান্য"];
-let user=null,role=null,X=[],I=[],R=[],tab="m",month=ymd(new Date()).slice(0,7),day=null,edit=null,msg="",unsubs=[];
+let user=null,role=null,X=[],I=[],R=[],tab="m",month=ymd(new Date()).slice(0,7),day=null,edit=null,msg="",unsubs=[],lastCat="বাজার";
 const canW=()=>role==="owner"||role==="editor",sum=l=>l.reduce((a,e)=>a+(+e.amount||0),0);
 
 onAuthStateChanged(auth,async u=>{
@@ -103,12 +104,15 @@ function monthView(){
 }
 function dayView(){
   const L=X.filter(e=>e.date===day).sort((p,q)=>(p.ts?.seconds||0)-(q.ts?.seconds||0)),[y,m,d]=day.split("-").map(Number);
+  const cur=edit?(CATS.includes(edit.cat)?edit.cat:""):lastCat,custom=edit&&!CATS.includes(edit.cat)?edit.cat:"";
   return `<button class="o s" id="bk" style="margin:0 0 10px">ফিরে যান</button><h1>${BN(d)} ${MN[m-1]}</h1>
-  <div class="cards" style="grid-template-columns:1fr"><div class="c"><span>এই দিনের মোট খরচ</span><b class="bad">${TK(sum(L))}</b></div></div>
-  ${canW()?`<h2>${edit?"খরচ বদলান":"খরচ যোগ করুন"}</h2><label>খাত</label><input id="xc" list="cl" value="${esc(edit?.cat)}" placeholder="যেমন বাজার"><datalist id="cl">${CATS.map(c=>`<option value="${c}">`).join("")}</datalist>
-  <label>বিবরণ (না লিখলেও চলবে)</label><input id="xn" value="${esc(edit?.note)}" placeholder="যেমন মাছ, চাল"><label>টাকা</label><input id="xa" type="number" inputmode="decimal" value="${esc(edit?.amount)}">
-  <p class="msg err" id="xe"></p><button id="xs">সংরক্ষণ</button> ${edit?'<button class="o" id="xc2">বাতিল</button>':""}`:""}
-  <h2>এই দিনের খরচ</h2>${L.map(e=>`<div class="row"><div class="t"><span>${esc(e.cat)}${e.note?" — "+esc(e.note):""}</span><span>${TK(e.amount)}</span></div>${canW()?`<button class="s o" data-ex="${e.id}">বদলান</button><button class="s d" data-xx="${e.id}">মুছুন</button>`:""}</div>`).join("")||'<p class="msg">এই দিনে কোনো খরচ নেই।</p>'}`;
+  <div class="cards" style="grid-template-columns:1fr 1fr"><div class="c"><span>আজকের মোট খরচ</span><b class="bad">${TK(sum(L))}</b></div><div class="c"><span>মোট কয়টি খরচ</span><b>${BN(L.length)} টি</b></div></div>
+  ${canW()?`<h2>${edit?"খরচ বদলান":"নতুন খরচ লিখুন"}</h2><label>কী খরচ করলেন</label><input id="xn" value="${esc(edit?.note)}" placeholder="যেমন মাছ, রিকশা ভাড়া, চাল">
+  <label>টাকা</label><input id="xa" type="number" inputmode="decimal" value="${esc(edit?.amount)}">
+  <label>খাত বেছে নিন</label><div class="chips">${CATS.map(c=>`<button class="chip ${c===cur?"on":""}" data-c="${c}">${c}</button>`).join("")}</div>
+  <input id="xc" value="${esc(custom)}" placeholder="অন্য খাত হলে এখানে লিখুন">
+  <p class="msg err" id="xe"></p><button id="xs">${edit?"সংরক্ষণ":"যোগ করুন"}</button> ${edit?'<button class="o" id="xc2">বাতিল</button>':""}`:""}
+  <h2>এই দিনের খরচের তালিকা</h2>${L.map((e,i)=>`<div class="row"><div class="t"><span>${BN(i+1)}. ${esc(e.note||e.cat)}</span><span>${TK(e.amount)}</span></div><div class="m">${esc(e.cat)}</div>${canW()?`<button class="s o" data-ex="${e.id}">বদলান</button><button class="s d" data-xx="${e.id}">মুছুন</button>`:""}</div>`).join("")||'<p class="msg">এই দিনে এখনও কোনো খরচ লেখা হয়নি।</p>'}`;
 }
 function history(){
   const cs=m=>{const c={};X.filter(x=>x.date.startsWith(m)).forEach(x=>{const k=x.cat||"অন্যান্য";c[k]=(c[k]||0)+(+x.amount||0)});return Object.entries(c).sort((p,q)=>q[1]-p[1])};
@@ -141,12 +145,18 @@ function bind(){
   if(q("#ai"))q("#ai").onclick=()=>incForm();
   all("[data-ei]",b=>b.onclick=()=>incForm(I.find(x=>x.id===b.dataset.ei)));
   all("[data-xi]",b=>b.onclick=async()=>{if(confirm("এই আয় মুছবেন?"))try{await deleteDoc(doc(db,"home_inc",b.dataset.xi))}catch(e){alert("অনুমতি নেই।")}});
-  all("[data-ex]",b=>b.onclick=()=>{edit=X.find(x=>x.id===b.dataset.ex);draw();scrollTo(0,300)});
+  all("[data-ex]",b=>b.onclick=()=>{edit=X.find(x=>x.id===b.dataset.ex);if(CATS.includes(edit.cat))lastCat=edit.cat;draw();scrollTo(0,300)});
   all("[data-xx]",b=>b.onclick=async()=>{if(confirm("এই খরচ মুছবেন?"))try{await deleteDoc(doc(db,"home_exp",b.dataset.xx))}catch(e){alert("অনুমতি নেই।")}});
   if(q("#xc2"))q("#xc2").onclick=()=>{edit=null;draw()};
-  if(q("#xs"))q("#xs").onclick=async()=>{const d={date:day,cat:q("#xc").value.trim(),note:q("#xn").value.trim(),amount:+q("#xa").value||0,by:user.email,ts:serverTimestamp()};
-    if(!d.cat||d.amount<=0){q("#xe").textContent="খাত ও টাকা লিখুন।";return}
-    try{edit?await updateDoc(doc(db,"home_exp",edit.id),d):await addDoc(collection(db,"home_exp"),d);edit=null;draw()}catch(e){q("#xe").textContent="সংরক্ষণ হয়নি। আপনার সম্পাদনার অনুমতি নেই।"}};
+  if(q("#xs")){
+    all(".chip",b=>b.onclick=()=>{lastCat=b.dataset.c;q("#xc").value="";all(".chip",x=>x.classList.toggle("on",x===b))});
+    q("#xc").oninput=()=>{if(q("#xc").value)all(".chip",x=>x.classList.remove("on"))};
+    q("#xa").onkeydown=e=>{if(e.key==="Enter")q("#xs").click()};
+    q("#xs").onclick=async()=>{const note=q("#xn").value.trim(),amount=+q("#xa").value||0,cat=q("#xc").value.trim()||lastCat;
+      if(!note||amount<=0){q("#xe").textContent="বিবরণ ও টাকা লিখুন।";return}
+      const d={date:day,cat,note,amount,by:user.email,ts:serverTimestamp()};
+      try{edit?await updateDoc(doc(db,"home_exp",edit.id),d):await addDoc(collection(db,"home_exp"),d);edit=null;if(!q("#xc").value)lastCat=cat;draw();setTimeout(()=>{const n=document.querySelector("#xn");if(n)n.focus()},60)}catch(e){q("#xe").textContent="সংরক্ষণ হয়নি। আপনার সম্পাদনার অনুমতি নেই।"}};
+  }
   all("[data-m]",b=>b.onclick=()=>{month=b.dataset.m;tab="m";day=null;draw();scrollTo(0,0)});
   if(q("#so"))q("#so").onclick=()=>signOut(auth);
   if(q("#bk2"))q("#bk2").onclick=async()=>{const t="Daily Expense ব্যাকআপ "+new Date().toLocaleString("bn-BD")+"\n"+JSON.stringify({আয়:I.map(({ts,...r})=>r),খরচ:X.map(({ts,...r})=>r)});try{if(navigator.share){await navigator.share({title:"Daily Expense ব্যাকআপ",text:t});return}}catch(e){if(e.name==="AbortError")return}try{await navigator.clipboard.writeText(t);alert("কপি হয়েছে। Notes বা হোয়াটসঅ্যাপে পেস্ট করে রাখুন।")}catch(e){alert("কপি করা যায়নি।")}};
