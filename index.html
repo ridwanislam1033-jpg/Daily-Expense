@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>Daily Expense</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#1f6b4f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#f6f3ec;--card:#fff;--ink:#1f2a24;--mute:#6b766f;--line:#e3ded2;--brand:#1f6b4f;--bad:#c0392b}
+@media (prefers-color-scheme:dark){:root{--bg:#141a17;--card:#1d2621;--ink:#e8efe9;--mute:#9aa79f;--line:#2f3b35;--brand:#4fbf93}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hind Siliguri",system-ui,sans-serif;line-height:1.45;padding-bottom:84px}
+.wrap{max-width:720px;margin:0 auto;padding:14px}
+h1{margin:0;font-size:1.5rem;color:var(--brand)}h2{font-size:1.05rem;margin:18px 0 8px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.c{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 10px}.c span{display:block;color:var(--mute);font-size:.8rem}.c b{font-size:1.05rem}
+.bad{color:var(--bad)}.ok{color:var(--brand)}
+.mn{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0}.mn b{font-size:1.2rem}
+button{font:inherit;font-weight:600;background:var(--brand);color:#fff;border:0;border-radius:10px;padding:9px 16px;cursor:pointer}
+@media (prefers-color-scheme:dark){button{color:#0e1a14}}
+button.o{background:transparent;color:var(--brand);border:1px solid var(--line)}button.d{background:transparent;color:var(--bad);border:1px solid var(--line)}button.s{padding:4px 12px;font-size:.88rem;margin:8px 6px 0 0}
+input,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px;width:100%;margin:4px 0 10px}label{font-size:.85rem;color:var(--mute)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.cal i{font-style:normal;text-align:center;color:var(--mute);font-size:.8rem}
+.cal button{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 0;min-height:52px;font-weight:500;display:flex;flex-direction:column;align-items:center}
+.cal button small{font-size:.68rem;color:var(--bad);margin-top:2px}.cal button.t{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+.row{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}.row .t{display:flex;justify-content:space-between;gap:8px;font-weight:600}.row .m{color:var(--mute);font-size:.88rem}
+.bar{height:6px;background:var(--line);border-radius:4px;margin-top:4px}.bar u{display:block;height:6px;background:var(--brand);border-radius:4px}
+.nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0)}
+.nav button{flex:1;background:none;color:var(--mute);border-radius:0;padding:15px 4px}.nav button.on{color:var(--brand);box-shadow:inset 0 3px 0 var(--brand)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;z-index:30}.modal>div{background:var(--card);width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:16px;max-height:92vh;overflow:auto}
+.login{max-width:380px;margin:40px auto;padding:16px;text-align:center}.login img{width:110px;border-radius:24px}.msg{color:var(--mute);font-size:.9rem;margin:6px 0}.err{color:var(--bad)}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<nav class="nav" id="nav" style="display:none"></nav>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{getFirestore,collection,doc,getDoc,setDoc,addDoc,updateDoc,deleteDoc,onSnapshot,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const OWNER="ridwanislam1033@gmail.com";
+const app=initializeApp({apiKey:"AIzaSyAUIMW1lOxwtCC-oGJziuQHq0KT1aV3kYE",authDomain:"prime-traders-55893.firebaseapp.com",projectId:"prime-traders-55893",storageBucket:"prime-traders-55893.firebasestorage.app",messagingSenderId:"1049356587998",appId:"1:1049356587998:web:80a98eee6c7c066959834f"}),auth=getAuth(app),db=getFirestore(app);
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+const $=s=>document.querySelector(s),BN=n=>Number(n||0).toLocaleString("bn-BD"),TK=n=>"\u09f3 "+BN(n);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const MN=["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"],WD=["রবি","সোম","মঙ্গল","বুধ","বৃহ","শুক্র","শনি"];
+const pad=n=>String(n).padStart(2,"0"),ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const CATS=["বাজার","মুদি","মাছ-মাংস","সবজি","বাসা ভাড়া","বিদ্যুৎ-গ্যাস-পানি","যাতায়াত","চিকিৎসা","শিক্ষা","মোবাইল-ইন্টারনেট","পোশাক","অন্যান্য"];
+let user=null,role=null,X=[],I=[],R=[],tab="m",month=ymd(new Date()).slice(0,7),day=null,edit=null,msg="",unsubs=[];
+const canW=()=>role==="owner"||role==="editor",sum=l=>l.reduce((a,e)=>a+(+e.amount||0),0);
+
+onAuthStateChanged(auth,async u=>{
+  unsubs.forEach(f=>f());unsubs=[];X=[];I=[];R=[];user=u;role=null;
+  if(!u){draw();return}
+  const mail=u.email.toLowerCase();
+  if(mail===OWNER)role="owner";else if(!u.emailVerified)role="unverified";
+  else{try{const s=await getDoc(doc(db,"home_roles",mail));role=s.exists()?s.data().role:"none"}catch(e){role="none"}}
+  if(["owner","editor","viewer"].includes(role)){
+    const sub=(c,f)=>unsubs.push(onSnapshot(collection(db,c),s=>{f(s.docs.map(d=>({id:d.id,...d.data()})));draw()},()=>{}));
+    sub("home_exp",l=>X=l);sub("home_inc",l=>I=l);if(role==="owner")sub("home_roles",l=>R=l.map(r=>({...r,email:r.id})));
+  }
+  draw();
+});
+
+function draw(){
+  const a=$("#app"),n=$("#nav");
+  if(!user){n.style.display="none";a.innerHTML=`<div class="login"><img src="icon-512.png"><h1>Daily Expense</h1><h2>লগইন</h2>
+  <input id="em" type="email" placeholder="ইমেইল" autocomplete="username"><input id="pw" type="password" placeholder="পাসওয়ার্ড" autocomplete="current-password">
+  <p class="msg err" id="lm">${esc(msg)}</p><button id="in" style="width:100%">লগইন</button><p class="msg">নতুন?</p><button class="o" id="up" style="width:100%">অ্যাকাউন্ট খুলুন</button>
+  <p><button class="o s" id="fg">পাসওয়ার্ড ভুলে গেছি</button></p></div>`;
+    $("#in").onclick=()=>go(signInWithEmailAndPassword);
+    $("#up").onclick=()=>go(async(x,e,p)=>{const c=await createUserWithEmailAndPassword(x,e,p);await sendEmailVerification(c.user);msg="অ্যাকাউন্ট খোলা হয়েছে। ইমেইলে যাচাইয়ের লিংক গেছে, লিংকে চেপে তারপর লগইন করুন."});
+    $("#fg").onclick=async()=>{const e=$("#em").value.trim();if(!e){setM("আগে ইমেইল লিখুন।");return}try{await sendPasswordResetEmail(auth,e);setM("রিসেটের ইমেইল পাঠানো হয়েছে।")}catch(x){setM("পাঠানো যায়নি।")}};return}
+  if(!["owner","editor","viewer"].includes(role)){n.style.display="none";
+    const t=role==="unverified"?`আপনার ইমেইল (${esc(user.email)}) যাচাই করুন। ইমেইলে পাঠানো লিংকে চেপে তারপর "রিফ্রেশ" চাপুন।`:`আপনার অ্যাকাউন্টে (${esc(user.email)}) এখনও অনুমতি নেই। মালিককে এই ইমেইল যোগ করতে বলুন।`;
+    a.innerHTML=`<div class="login"><img src="icon-512.png"><p class="msg">${t}</p><button id="rf">রিফ্রেশ</button> <button class="o" id="so">লগআউট</button>${role==="unverified"?'<p><button class="o s" id="rs">আবার ইমেইল পাঠান</button></p>':""}</div>`;
+    $("#rf").onclick=async()=>{await user.reload();location.reload()};$("#so").onclick=()=>signOut(auth);if($("#rs"))$("#rs").onclick=async()=>{await sendEmailVerification(user);alert("পাঠানো হয়েছে।")};return}
+  n.style.display="flex";n.innerHTML=[["m","মাসের হিসাব"],["h","আগের মাস"],["s","সেটিংস"]].map(([k,t])=>`<button data-t="${k}" class="${tab===k?"on":""}">${t}</button>`).join("");
+  n.querySelectorAll("button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;day=null;edit=null;draw();scrollTo(0,0)});
+  a.innerHTML=tab==="m"?(day?dayView():monthView()):tab==="h"?history():settings();bind();
+}
+function setM(t){const e=$("#lm");if(e){e.textContent=t;e.className="msg"}}
+async function go(fn){try{msg="";await fn(auth,$("#em").value.trim(),$("#pw").value);if(msg)setM(msg)}catch(e){msg="";setM(e.code==="auth/email-already-in-use"?"এই ইমেইলে অ্যাকাউন্ট আছে, লগইন করুন।":e.code==="auth/weak-password"?"পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।":"ইমেইল বা পাসওয়ার্ড ভুল।")}}
+const mt=m=>MN[+m.slice(5)-1]+" "+BN(m.slice(0,4)).replace(/,/g,"");
+
+function monthView(){
+  const[y,m]=month.split("-").map(Number),dn=new Date(y,m,0).getDate(),off=new Date(y,m-1,1).getDay(),today=ymd(new Date());
+  const ex=X.filter(e=>e.date?.startsWith(month)),inc=I.filter(e=>e.date?.startsWith(month)),te=sum(ex),ti=sum(inc),dt={};
+  ex.forEach(e=>dt[e.date]=(dt[e.date]||0)+(+e.amount||0));
+  const cat={};ex.forEach(e=>cat[e.cat||"অন্যান্য"]=(cat[e.cat||"অন্যান্য"]||0)+(+e.amount||0));
+  const cr=Object.entries(cat).sort((p,q)=>q[1]-p[1]);
+  let cells=WD.map(w=>`<i>${w}</i>`).join("")+"<span></span>".repeat(off);
+  for(let d=1;d<=dn;d++){const k=month+"-"+pad(d);cells+=`<button data-d="${k}" class="${k===today?"t":""}">${BN(d)}${dt[k]?`<small>${BN(dt[k])}</small>`:""}</button>`}
+  return `<h1>Daily Expense</h1><div class="mn"><button class="o s" id="pv" style="margin:0">আগের</button><b>${mt(month)}</b><button class="o s" id="nx" style="margin:0">পরের</button></div>
+  <div class="cards"><div class="c"><span>মোট আয়</span><b class="ok">${TK(ti)}</b></div><div class="c"><span>মোট ব্যয়</span><b class="bad">${TK(te)}</b></div><div class="c"><span>বাকি</span><b class="${ti-te<0?"bad":""}">${TK(ti-te)}</b></div></div>
+  <h2>আয় ${canW()?'<button class="s" id="ai" style="float:right;margin:0">আয় যোগ</button>':""}</h2>
+  ${inc.sort((p,q)=>p.date<q.date?-1:1).map(e=>`<div class="row"><div class="t"><span>${esc(e.source||"আয়")}</span><span>${TK(e.amount)}</span></div><div class="m">${BN(+e.date.slice(8))} ${MN[m-1]}</div>${canW()?`<button class="s o" data-ei="${e.id}">বদলান</button><button class="s d" data-xi="${e.id}">মুছুন</button>`:""}</div>`).join("")||'<p class="msg">এই মাসে আয় যোগ হয়নি।</p>'}
+  <h2>তারিখ বেছে খরচ দেখুন বা লিখুন</h2><div class="cal">${cells}</div>
+  <h2>কোন খাতে কত খরচ</h2>${cr.map(([k,v])=>`<div class="row"><div class="t"><span>${esc(k)}</span><span>${TK(v)}</span></div><div class="bar"><u style="width:${Math.round(v/te*100)}%"></u></div></div>`).join("")||'<p class="msg">এই মাসে খরচ নেই।</p>'}`;
+}
+function dayView(){
+  const L=X.filter(e=>e.date===day).sort((p,q)=>(p.ts?.seconds||0)-(q.ts?.seconds||0)),[y,m,d]=day.split("-").map(Number);
+  return `<button class="o s" id="bk" style="margin:0 0 10px">ফিরে যান</button><h1>${BN(d)} ${MN[m-1]}</h1>
+  <div class="cards" style="grid-template-columns:1fr"><div class="c"><span>এই দিনের মোট খরচ</span><b class="bad">${TK(sum(L))}</b></div></div>
+  ${canW()?`<h2>${edit?"খরচ বদলান":"খরচ যোগ করুন"}</h2><label>খাত</label><input id="xc" list="cl" value="${esc(edit?.cat)}" placeholder="যেমন বাজার"><datalist id="cl">${CATS.map(c=>`<option value="${c}">`).join("")}</datalist>
+  <label>বিবরণ (না লিখলেও চলবে)</label><input id="xn" value="${esc(edit?.note)}" placeholder="যেমন মাছ, চাল"><label>টাকা</label><input id="xa" type="number" inputmode="decimal" value="${esc(edit?.amount)}">
+  <p class="msg err" id="xe"></p><button id="xs">সংরক্ষণ</button> ${edit?'<button class="o" id="xc2">বাতিল</button>':""}`:""}
+  <h2>এই দিনের খরচ</h2>${L.map(e=>`<div class="row"><div class="t"><span>${esc(e.cat)}${e.note?" — "+esc(e.note):""}</span><span>${TK(e.amount)}</span></div>${canW()?`<button class="s o" data-ex="${e.id}">বদলান</button><button class="s d" data-xx="${e.id}">মুছুন</button>`:""}</div>`).join("")||'<p class="msg">এই দিনে কোনো খরচ নেই।</p>'}`;
+}
+function history(){
+  const cs=m=>{const c={};X.filter(x=>x.date.startsWith(m)).forEach(x=>{const k=x.cat||"অন্যান্য";c[k]=(c[k]||0)+(+x.amount||0)});return Object.entries(c).sort((p,q)=>q[1]-p[1])};
+  const ms=[...new Set([...X,...I].map(e=>e.date?.slice(0,7)).filter(Boolean))].sort().reverse();
+  return `<h1>আগের মাসের হিসাব</h1>${ms.map(m=>{const e=sum(X.filter(x=>x.date.startsWith(m))),i=sum(I.filter(x=>x.date.startsWith(m)));return `<div class="row" data-m="${m}" style="cursor:pointer"><div class="t"><span>${mt(m)}</span><span class="${i-e<0?"bad":"ok"}">${TK(i-e)}</span></div><div class="m">আয় ${TK(i)} • খরচ ${TK(e)}</div>${cs(m).map(([k,v])=>`<div class="m" style="display:flex;justify-content:space-between;margin-top:3px"><span>${esc(k)}</span><span>${TK(v)}</span></div>`).join("")}</div>`}).join("")||'<p class="msg">এখনও কোনো মাসের হিসাব নেই।</p>'}`;
+}
+function settings(){
+  let h=`<h1>সেটিংস</h1><h2>অ্যাকাউন্ট</h2><div class="row"><div class="t"><span>${esc(user.email)}</span><span>${role==="owner"?"মালিক":role==="editor"?"সম্পাদক":"দর্শক"}</span></div></div>
+  <h2>ব্যাকআপ</h2><p class="msg">সব আয় ও খরচ কপি হবে, Notes বা হোয়াটসঅ্যাপে রেখে দিন।</p><button class="o" id="bk2">ব্যাকআপ নিন</button><h2>লগআউট</h2><button class="o" id="so">লগআউট</button>`;
+  if(role==="owner")h+=`<h2>দলের সদস্য</h2><p class="msg">সম্পাদক হিসাব লিখতে ও বদলাতে পারবেন, দর্শক শুধু দেখবেন। ব্যক্তিকে আগে অ্যাকাউন্ট খুলে ইমেইল যাচাই করতে হবে।</p>
+  ${R.map(r=>`<div class="row"><div class="t"><span>${esc(r.email)}</span><span>${r.role==="editor"?"সম্পাদক":"দর্শক"}</span></div><button class="s o" data-r="${esc(r.email)}" data-v="${r.role==="editor"?"viewer":"editor"}">${r.role==="editor"?"দর্শক করুন":"সম্পাদক করুন"}</button><button class="s d" data-rx="${esc(r.email)}">বাদ দিন</button></div>`).join("")}
+  <label>ইমেইল যোগ করুন</label><input id="te" type="email"><select id="tr"><option value="editor">সম্পাদক</option><option value="viewer">দর্শক</option></select><button id="ta">যোগ করুন</button>`;
+  return h;
+}
+function incForm(e){
+  const o=document.createElement("div");o.className="modal";
+  o.innerHTML=`<div><h2>${e?"আয় বদলান":"আয় যোগ"}</h2><label>উৎস</label><input id="i1" value="${esc(e?.source)}" placeholder="যেমন বেতন"><label>টাকা</label><input id="i2" type="number" inputmode="decimal" value="${esc(e?.amount)}">
+  <label>তারিখ</label><input id="i3" type="date" value="${esc(e?.date||(month===ymd(new Date()).slice(0,7)?ymd(new Date()):month+"-01"))}"><p class="msg err" id="ie"></p><button id="is">সংরক্ষণ</button> <button class="o" id="ic">বাতিল</button></div>`;
+  document.body.appendChild(o);$("#ic").onclick=()=>o.remove();
+  $("#is").onclick=async()=>{const d={source:$("#i1").value.trim(),amount:+$("#i2").value||0,date:$("#i3").value,by:user.email,ts:serverTimestamp()};
+    if(!d.date||d.amount<=0){$("#ie").textContent="তারিখ ও টাকা দিন।";return}
+    try{e?await updateDoc(doc(db,"home_inc",e.id),d):await addDoc(collection(db,"home_inc"),d);o.remove()}catch(x){$("#ie").textContent="সংরক্ষণ হয়নি। আপনার সম্পাদনার অনুমতি নেই।"}};
+}
+function bind(){
+  const q=s=>document.querySelector(s),all=(s,f)=>document.querySelectorAll(s).forEach(f);
+  if(q("#pv"))q("#pv").onclick=()=>{const[y,m]=month.split("-").map(Number),d=new Date(y,m-2,1);month=ymd(d).slice(0,7);draw()};
+  if(q("#nx"))q("#nx").onclick=()=>{const[y,m]=month.split("-").map(Number),d=new Date(y,m,1);month=ymd(d).slice(0,7);draw()};
+  all("[data-d]",b=>b.onclick=()=>{day=b.dataset.d;edit=null;draw();scrollTo(0,0)});
+  if(q("#bk"))q("#bk").onclick=()=>{day=null;edit=null;draw()};
+  if(q("#ai"))q("#ai").onclick=()=>incForm();
+  all("[data-ei]",b=>b.onclick=()=>incForm(I.find(x=>x.id===b.dataset.ei)));
+  all("[data-xi]",b=>b.onclick=async()=>{if(confirm("এই আয় মুছবেন?"))try{await deleteDoc(doc(db,"home_inc",b.dataset.xi))}catch(e){alert("অনুমতি নেই।")}});
+  all("[data-ex]",b=>b.onclick=()=>{edit=X.find(x=>x.id===b.dataset.ex);draw();scrollTo(0,300)});
+  all("[data-xx]",b=>b.onclick=async()=>{if(confirm("এই খরচ মুছবেন?"))try{await deleteDoc(doc(db,"home_exp",b.dataset.xx))}catch(e){alert("অনুমতি নেই।")}});
+  if(q("#xc2"))q("#xc2").onclick=()=>{edit=null;draw()};
+  if(q("#xs"))q("#xs").onclick=async()=>{const d={date:day,cat:q("#xc").value.trim(),note:q("#xn").value.trim(),amount:+q("#xa").value||0,by:user.email,ts:serverTimestamp()};
+    if(!d.cat||d.amount<=0){q("#xe").textContent="খাত ও টাকা লিখুন।";return}
+    try{edit?await updateDoc(doc(db,"home_exp",edit.id),d):await addDoc(collection(db,"home_exp"),d);edit=null;draw()}catch(e){q("#xe").textContent="সংরক্ষণ হয়নি। আপনার সম্পাদনার অনুমতি নেই।"}};
+  all("[data-m]",b=>b.onclick=()=>{month=b.dataset.m;tab="m";day=null;draw();scrollTo(0,0)});
+  if(q("#so"))q("#so").onclick=()=>signOut(auth);
+  if(q("#bk2"))q("#bk2").onclick=async()=>{const t="Daily Expense ব্যাকআপ "+new Date().toLocaleString("bn-BD")+"\n"+JSON.stringify({আয়:I.map(({ts,...r})=>r),খরচ:X.map(({ts,...r})=>r)});try{if(navigator.share){await navigator.share({title:"Daily Expense ব্যাকআপ",text:t});return}}catch(e){if(e.name==="AbortError")return}try{await navigator.clipboard.writeText(t);alert("কপি হয়েছে। Notes বা হোয়াটসঅ্যাপে পেস্ট করে রাখুন।")}catch(e){alert("কপি করা যায়নি।")}};
+  all("[data-r]",b=>b.onclick=()=>setDoc(doc(db,"home_roles",b.dataset.r),{role:b.dataset.v}));
+  all("[data-rx]",b=>b.onclick=()=>{if(confirm(b.dataset.rx+" কে বাদ দেবেন?"))deleteDoc(doc(db,"home_roles",b.dataset.rx))});
+  if(q("#ta"))q("#ta").onclick=async()=>{const e=q("#te").value.trim().toLowerCase();if(!e.includes("@"))return;await setDoc(doc(db,"home_roles",e),{role:q("#tr").value});q("#te").value=""};
+}
+</script>
+</body>
+</html>
